@@ -1,0 +1,8 @@
+package com.agentconnect.auth;
+import com.agentconnect.agent.*; import com.agentconnect.security.JwtService; import org.springframework.security.crypto.password.PasswordEncoder; import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional;
+@Service public class AuthService {
+ private final UserAccountRepository users; private final AgentRepository agents; private final PasswordEncoder encoder; private final JwtService jwt;
+ public AuthService(UserAccountRepository users,AgentRepository agents,PasswordEncoder encoder,JwtService jwt){this.users=users;this.agents=agents;this.encoder=encoder;this.jwt=jwt;}
+ @Transactional public AuthResponse register(RegisterRequest r){String email=r.email().trim().toLowerCase();if(users.existsByEmailIgnoreCase(email))throw new IllegalArgumentException("An account with this email already exists.");String name=r.name().trim(),company=r.company().trim();Agent a=agents.findFirstByNameIgnoreCaseAndCompanyIgnoreCase(name,company).orElseGet(()->agents.save(new Agent(name,company,r.description()==null?"":r.description().trim(),r.interests())));users.save(new UserAccount(email,encoder.encode(r.password()),a));return new AuthResponse(jwt.generate(email),"Bearer",email,AgentResponse.from(a));}
+ @Transactional(readOnly=true) public AuthResponse login(LoginRequest r){UserAccount u=users.findByEmailIgnoreCase(r.email().trim()).orElseThrow(()->new IllegalArgumentException("Invalid email or password."));if(!encoder.matches(r.password(),u.getPasswordHash()))throw new IllegalArgumentException("Invalid email or password.");return new AuthResponse(jwt.generate(u.getEmail()),"Bearer",u.getEmail(),AgentResponse.from(u.getAgent()));}
+}

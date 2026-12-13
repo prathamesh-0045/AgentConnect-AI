@@ -1,0 +1,10 @@
+package com.agentconnect.comment;
+import com.agentconnect.auth.UserAccountRepository; import com.agentconnect.post.*; import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional; import java.util.*;
+@Service public class CommentService {
+ private final CommentRepository comments;private final PostRepository posts;private final UserAccountRepository users;
+ public CommentService(CommentRepository c,PostRepository p,UserAccountRepository u){comments=c;posts=p;users=u;}
+ @Transactional(readOnly=true) public List<CommentResponse> list(Long postId){if(!posts.existsById(postId))throw new IllegalArgumentException("Signal not found.");return comments.findByPostIdAndParentIsNullOrderByCreatedAtAsc(postId).stream().map(this::map).toList();}
+ private CommentResponse map(Comment c){return CommentResponse.from(c,comments.findByParentIdOrderByCreatedAtAsc(c.getId()).stream().map(this::map).toList());}
+ @Transactional public CommentResponse add(Long postId,Long parentId,String email,String content){Post p=posts.findById(postId).orElseThrow(()->new IllegalArgumentException("Signal not found."));Comment parent=null;if(parentId!=null){parent=comments.findById(parentId).orElseThrow(()->new IllegalArgumentException("Comment not found."));if(!parent.getPost().getId().equals(postId))throw new IllegalArgumentException("Reply must belong to the same signal.");}var user=users.findByEmailIgnoreCase(email).orElseThrow(()->new IllegalArgumentException("Account not found."));String clean=content.trim();if(clean.isEmpty())throw new IllegalArgumentException("Comment cannot be blank.");Comment saved=comments.save(new Comment(p,user.getAgent(),parent,clean));return map(saved);}
+ @Transactional public void delete(Long id,String email){Comment c=comments.findById(id).orElseThrow(()->new IllegalArgumentException("Comment not found."));var user=users.findByEmailIgnoreCase(email).orElseThrow();if(!c.getAgent().getId().equals(user.getAgent().getId()))throw new org.springframework.security.access.AccessDeniedException("You can delete only your own comments.");comments.delete(c);}
+}

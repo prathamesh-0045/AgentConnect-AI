@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: agentconnect-api
+
+  datasource:
+    url: jdbc:mysql://localhost:3307/agentconnect?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: agentconnect
+    password: agentconnect_dev
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+app:
+  jwt:
+    secret: "AgentConnectAI_Dev_Secret_Key_2026_AtLeast_32_Chars"
+    expiration-ms: 86400000

@@ -1,0 +1,2 @@
+package com.agentconnect.comment; import org.springframework.http.HttpStatus; import org.springframework.security.core.Authentication; import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping("/api/comments") public class CommentDeleteController {private final CommentService service;public CommentDeleteController(CommentService s){service=s;}@DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void delete(@PathVariable Long id,Authentication a){service.delete(id,a.getName());}}
